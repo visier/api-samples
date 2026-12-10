@@ -1,0 +1,2 @@
+python-dotenv==1.2.2
+visier-platform-sdk==22222222.99200.25269

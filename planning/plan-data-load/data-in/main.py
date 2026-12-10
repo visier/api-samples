@@ -1,3 +1,4 @@
+import argparse
 from typing import Dict
 
 import pandas as pd
@@ -17,8 +18,8 @@ load_dotenv()
 PLAN_ID = os.getenv('PLAN_ID')
 SCENARIO_ID = os.getenv('SCENARIO_ID')
 
-METHOD = os.getenv('METHOD')
-CALCULATION = os.getenv('CALCULATION')
+METHOD = os.getenv('METHOD', 'SKIP_ERRORS')
+CALCULATION = os.getenv('CALCULATION', 'NONE')
 
 SOURCE_FILENAME = os.getenv('SOURCE_FILENAME')
 MAPPED_DATA_LOAD_FILENAME = os.getenv('MAPPED_DATA_LOAD_FILENAME')
@@ -32,17 +33,17 @@ plan_data_load_api = PlanningDataLoadApi()
 data_load_api = DataModelApi()
 
 
-def load_data_into_visier(filename, method, counter) -> DataLoadResult:
+def load_data_into_visier(filename, method, counter, calculation=CALCULATION) -> DataLoadResult:
     """
     Uses the Planning Data Load API to load data into a plan.
     :returns: the response and any missing row indices.
     """
-    print(f"Loading file: {filename} into Visier using calculation={CALCULATION} and method={method}...")
+    print(f"Loading file: {filename} into Visier using calculation={calculation} and method={method}...")
     data = open(filename, 'rb').read()
     dto = plan_data_load_api.plan_data_load_plan_data_upload(
         PLAN_ID,
         SCENARIO_ID,
-        calculation=CALCULATION,
+        calculation=calculation,
         method=method,
         file=data
     )
@@ -68,7 +69,7 @@ def load_data_into_visier(filename, method, counter) -> DataLoadResult:
     )
 
 
-def send_added_rows_to_visier(filename) -> List[PlanSegmentLevelMemberDTO]:
+def send_added_rows_to_visier(filename, method=METHOD) -> List[PlanSegmentLevelMemberDTO]:
     """
     Uses the Planning Data Load API to add rows to the configured plan.
     """
@@ -76,7 +77,7 @@ def send_added_rows_to_visier(filename) -> List[PlanSegmentLevelMemberDTO]:
     data = open(filename, 'rb').read()
     response = plan_data_load_api.plan_data_load_plan_row_data_load(
         PLAN_ID,
-        method=METHOD,
+        method=method,
         file=data
     )
     print(f"Added & removed rows. Added rows: {response.added_rows_count} Removed rows: {response.removed_rows_count}")
@@ -84,7 +85,7 @@ def send_added_rows_to_visier(filename) -> List[PlanSegmentLevelMemberDTO]:
     return response.custom_members
 
 
-def add_missing_rows_to_plan(row_indices_to_add: List[int], schema: PlanSchemaDTO, file_name: str) -> List[PlanSegmentLevelMemberDTO]:
+def add_missing_rows_to_plan(row_indices_to_add: List[int], schema: PlanSchemaDTO, file_name: str, method=METHOD) -> List[PlanSegmentLevelMemberDTO]:
     """
     Generates a CSV and then uses the Planning Data Load API to add or remove rows.
     Assumes that a mapped file for data loading has already been created.
@@ -111,7 +112,7 @@ def add_missing_rows_to_plan(row_indices_to_add: List[int], schema: PlanSchemaDT
         new_row_data.append(row_data)
 
     write_to_csv(new_row_data, file_name)
-    return send_added_rows_to_visier(file_name)
+    return send_added_rows_to_visier(file_name, method)
 
 
 def get_schema() -> PlanSchemaDTO:
@@ -325,21 +326,32 @@ def retrieve_visier_data_file():
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Map and upload plan data using the Planning Data Load API.")
+    parser.add_argument("--method", choices=("STRICT_UPLOAD", "SKIP_ERRORS"), help="Upload method; defaults to METHOD in .env")
+    parser.add_argument("--calculation", choices=("NONE", "ROLLUP", "DISTRIBUTE"), help="Calculation mode; defaults to CALCULATION in .env")
+    args = parser.parse_args()
+    method = (args.method if args.method is not None else METHOD).upper()
+    calculation = (args.calculation if args.calculation is not None else CALCULATION).upper()
+    if method not in ("STRICT_UPLOAD", "SKIP_ERRORS"):
+        parser.error("METHOD must be STRICT_UPLOAD or SKIP_ERRORS")
+    if calculation not in ("NONE", "ROLLUP", "DISTRIBUTE"):
+        parser.error("CALCULATION must be NONE, ROLLUP, or DISTRIBUTE")
+
     data_load_report_counter = 1
     source_data = get_source_data()
     schema = generate_data_upload_csv(MAPPED_DATA_LOAD_FILENAME, source_data)
-    test = load_data_into_visier(MAPPED_DATA_LOAD_FILENAME, "VALIDATE", data_load_report_counter)
+    test = load_data_into_visier(MAPPED_DATA_LOAD_FILENAME, "VALIDATE", data_load_report_counter, calculation)
     data_load_report_counter = data_load_report_counter + 1
 
     # If there are missing rows in the plan, the next section uses the Add or remove plan rows endpoint to add them to the plan.
     if test.missing_row_indices:
-        custom_members_in_plan = add_missing_rows_to_plan(test.missing_row_indices, schema, MAPPED_ADD_REMOVE_FILENAME)
+        custom_members_in_plan = add_missing_rows_to_plan(test.missing_row_indices, schema, MAPPED_ADD_REMOVE_FILENAME, method)
         if custom_members_in_plan:
             update_data_load_file_with_custom_member_id(custom_members_in_plan, schema)
 
     # Load the data after rows have been added to the plan and the CSV file has been updated with the IDs of
     # the newly added rows.
-    load_data_into_visier(MAPPED_DATA_LOAD_FILENAME, METHOD, data_load_report_counter)
+    load_data_into_visier(MAPPED_DATA_LOAD_FILENAME, method, data_load_report_counter, calculation)
 
 
 if __name__ == "__main__":

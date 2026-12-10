@@ -3,3 +3,4 @@ python-dotenv==1.2.2
 visier_api_analytic_model==0.99201.1656
 visier_api_core==0.99201.1701
 visier_api_data_in==0.99201.1701
+visier-platform-sdk==22222222.99200.25269
