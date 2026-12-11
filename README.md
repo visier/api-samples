@@ -14,6 +14,7 @@ authentication
 * [Authentication](authentication) provides samples showing the various methods by which users can authenticate against the Visier platform.
 * [Administration](administration) provides samples showing how to use Administration APIs for [Visier software development lifecycle (SDLC)](https://docs.visier.com/developer/Embedded/get-started/sdlc.htm#SDLC) workflows, including promoting committed project changes across development, validation, and production environments.
 * [Data Intake](data-intake) provides samples showing how to use APIs to send data to your Visier tenant.
+* [Planning](planning) provides samples for planning data load, plan administration, events, and plan collaboration workflows.
 
 ### Before You Begin
 To send an API call to Visier, you must know your tenant's vanity name. To find your vanity name:

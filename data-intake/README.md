@@ -3,4 +3,4 @@ Data intake is the process of sending data files to Visier using APIs. After Vis
 
 ## Samples
 * [Direct Data Intake](ddi) provides code samples for the Direct Data Intake API. This API runs the data provisioning processes to make the data available.
-* [Planning Data Load](planning-data-load) provides a sample script that uses the Planning Data Load API to load data into a plan and add new rows to the plan.
+* [Planning Data In](../planning/plan-data-load/data-in) provides a sample script that uses the Planning Data Load API to load data into a plan and add new rows to the plan.
