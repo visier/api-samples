@@ -2,12 +2,12 @@
 A collection of limited-scope sample applications and snippets using public Visier APIs.
 
 ## Structure
-The samples are organized first by functional area, then by language, and then (optionally) by major library. For example, you can find the OAuth 2.0 three-legged authentication sample for Python using the [Visier Python Connector](https://github.com/visier/connector-python) under:
+The samples are organized first by functional area, then by language, and then (optionally) by major library. For example, you can find the OAuth 2.0 three-legged authentication sample for Python using the [Visier Python SDK](https://github.com/visier/python-sky) under:
 ```
 authentication
     oauth-code
         python
-            connector
+            sdk
 ```
 
 ### Functional Areas
