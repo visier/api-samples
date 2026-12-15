@@ -14,7 +14,7 @@ python -m pip install -r planning/plan-data-load/download-plan-data/requirements
 
 ### Configuration
 
-Copy [the example `.env` file](../.env.example) to `../.env` and fill in `VISIER_APIKEY`, the other authentication details, and plan IDs. The samples use the Visier Platform Python SDK. The user must own the plan or have co-owner access. See the [Plan Data Load API access requirements](https://docs.visier.com/developer/apis/planning/planning-data-load/planning-data-load-api.htm).
+Copy [the example `.env` file](../.env.example) to `../.env` and fill in `VISIER_APIKEY`, the other authentication details, and plan IDs. The samples use the Visier Platform Python SDK. The user must own the plan or have co-owner access. For more information about access requirements, see [Plan Data Load API](https://docs.visier.com/visier-people/Default.htm#cshid=1053).
 
 Set the plan and scenario to use:
 
