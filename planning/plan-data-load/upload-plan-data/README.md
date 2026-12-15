@@ -1,6 +1,6 @@
 # Upload Plan Data
 
-This sample reads data from a source file and uploads it to a specific plan and scenario using the [Planning Data Load API](https://docs.visier.com/developer/Default.htm#cshid=1042). The included example uses `source.csv`.
+This sample reads data from a source file and uploads it to a specific plan and scenario using the [Plan Data Load API](https://docs.visier.com/visier-people/Default.htm#cshid=1053). The included example uses `source.csv`.
 
 ## Getting Started
 
