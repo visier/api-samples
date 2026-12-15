@@ -40,7 +40,7 @@ SANITIZE_FORMULAS=true
 TARGET_TENANT_ID=
 ```
 
-`PERIOD_START` and `PERIOD_END` use `YYYY-MM-DD` dates listed in the plan schema. `CURRENCY` and `TARGET_TENANT_ID` are omitted when empty. Formula sanitization is enabled by default, accepts only `true` or `false`, and does not affect JSON Lines downloads.
+`PERIOD_START` and `PERIOD_END` use `YYYY-MM-DD` dates listed in the plan schema. If you don't specify `CURRENCY` or `TARGET_TENANT_ID`, the script omits them. Formula sanitization is enabled by default, accepts only `true` or `false`, and does not affect JSON Lines downloads.
 
 You can override these settings with command-line options. For example:
 
