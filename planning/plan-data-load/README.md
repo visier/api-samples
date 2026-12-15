@@ -1,6 +1,6 @@
 # Planning Data Load
 
-These samples use the Planning Data Load API to upload plan data, download plan data, and transfer data between plans.
+These samples use the Plan Data Load API to upload plan data, download plan data, and transfer data between plans.
 
 ## Getting Started
 
