@@ -50,7 +50,12 @@ python -m planning.plan-data-load.download-upload-round-trip.round_trip_plan_dat
 
 ### Transfer data for a main plan and its subplans
 
-`round_trip_plan_and_subplans.py` processes a main plan and its subplans, downloads data for each accessible plan, and validates plans whose workflow state allows data updates. It skips plans that are closed, unopened, or otherwise not writable. The main plan defaults to `PLAN_ID`; pass `--plan-id` to choose another main plan. Provide a `--scenario-id` that exists on every plan; unavailable IDs are reported as failures. You can optionally increment the first numeric value for a selected plan item in each writable plan. Uploads require `--apply`:
+`round_trip_plan_and_subplans.py`: 
+- Processes a main plan and its subplans.
+- Downloads data for each accessible plan.
+- Validates plans whose workflow state allows data updates. 
+- Skips plans that are closed, unopened, or otherwise not writable.  
+The main plan defaults to `PLAN_ID`; pass `--plan-id` to choose another main plan. Provide a `--scenario-id` that exists on every plan; unavailable IDs are reported as failures. You can optionally increment the first numeric value for a selected plan item in each writable plan. Uploads require `--apply`:
 
 ```bash
 python -m planning.plan-data-load.download-upload-round-trip.round_trip_plan_and_subplans --plan-id MAIN_PLAN_UUID --scenario-id SCENARIO_UUID --plan-items ITEM_ID --output-dir out/plan-and-subplans
