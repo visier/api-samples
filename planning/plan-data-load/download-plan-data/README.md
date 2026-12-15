@@ -28,7 +28,7 @@ To download plan data, pass `--plan-id` and `--scenario-id` to override the `.en
 
 `PLAN_ITEMS` is a comma-separated list of plan item IDs. If you omit it, the scripts use all plan items listed in the plan schema. Each script retrieves the plan schema to check the selected items and discover segment levels.
 
-### Download settings
+### Download Settings
 
 These optional settings apply to plan data downloads:
 
