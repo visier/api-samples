@@ -29,12 +29,6 @@ def add_download_arguments(parser):
     parser.add_argument("--period-start", help="Inclusive start date; defaults to PERIOD_START")
     parser.add_argument("--period-end", help="Inclusive end date; defaults to PERIOD_END")
     parser.add_argument("--currency", help="ISO 4217 currency; defaults to CURRENCY")
-    parser.add_argument(
-        "--sanitize-formulas",
-        action=argparse.BooleanOptionalAction,
-        default=None,
-        help="Sanitize downloaded formulas (default: true; .env: SANITIZE_FORMULAS)",
-    )
     parser.add_argument("--target-tenant-id", help="Target tenant; defaults to TARGET_TENANT_ID")
 
 
@@ -53,18 +47,12 @@ def resolve_download_options(args):
         except ValueError as error:
             raise ValueError("PERIOD_END and --period-end must use YYYY-MM-DD") from error
 
-    sanitize = args.sanitize_formulas
-    if sanitize is None:
-        value = os.getenv("SANITIZE_FORMULAS", "true").strip().lower()
-        if value not in {"true", "false"}:
-            raise ValueError("SANITIZE_FORMULAS must be true or false")
-        sanitize = value == "true"
-
     options = {
         "period_start": period_start,
         "period_end": period_end,
         "currency": args.currency or os.getenv("CURRENCY") or None,
-        "sanitize_formulas": sanitize,
+        # CSV will only have CSV sanitization and not the additional sanitization typically found in Visier’s CSV files.
+        "sanitize_formulas": False,
         "target_tenant_id": args.target_tenant_id or os.getenv("TARGET_TENANT_ID") or None,
     }
     return {key: value for key, value in options.items() if value is not None}

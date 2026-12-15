@@ -10,7 +10,7 @@ From the repository root, install Python 3.10 or newer and this sample's depende
 python -m pip install -r planning/plan-data-load/download-upload-round-trip/requirements.txt
 ```
 
-The examples use the shared upload settings `METHOD` and `CALCULATION`. Defaults are `SKIP_ERRORS` and `NONE`. Override them for one run with `--method` and `--calculation`. Downloads use `PERIOD_START`, `PERIOD_END`, `CURRENCY`, `SANITIZE_FORMULAS`, and `TARGET_TENANT_ID`, with matching command-line options. Currency and target tenant are also passed to uploads.
+The examples use the shared upload settings `METHOD` and `CALCULATION`. Defaults are `SKIP_ERRORS` and `NONE`. Override them for one run with `--method` and `--calculation`. Downloads use `PERIOD_START`, `PERIOD_END`, `CURRENCY`, and `TARGET_TENANT_ID`, with matching command-line options. Currency and target tenant are also passed to uploads.
 
 Each round trip requires one or more plan item IDs. Set `PLAN_ITEMS` in `.env` or pass `--plan-items` with comma-separated IDs. The selected items must exist in both the source and target plan schemas.
 
