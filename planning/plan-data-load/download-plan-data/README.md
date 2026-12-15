@@ -1,6 +1,6 @@
 # Download Plan Data
 
-These examples use the [Planning Data Load API](https://docs.visier.com/developer/apis/planning/planning-data-load/planning-data-load-api.htm) to download plan data as CSV or JSON Lines. They can also validate and upload CSV files. They use the shared `.env` file in the parent directory.
+These examples use the [Plan Data Load API](https://docs.visier.com/visier-people/Default.htm#cshid=1053) to download plan data as CSV or JSON Lines. They can also validate and upload CSV files. They use the shared `.env` file in the parent directory.
 
 ## Getting Started
 
