@@ -251,7 +251,7 @@ def main():
     parser.add_argument("--source-scenario-id", help="Defaults to SOURCE_SCENARIO_ID or SCENARIO_ID")
     parser.add_argument("--target-plan-id", help="Defaults to TARGET_PLAN_ID or the source plan")
     parser.add_argument("--target-scenario-id", help="Defaults to TARGET_SCENARIO_ID or the source scenario")
-    parser.add_argument("--plan-items", help="Comma-separated item IDs; defaults to PLAN_ITEMS")
+    parser.add_argument("--plan-items", help="Comma-separated item IDs; required unless PLAN_ITEMS is set")
     add_download_arguments(parser)
     parser.add_argument(
         "--method",

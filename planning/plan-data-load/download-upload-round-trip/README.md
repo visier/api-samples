@@ -1,6 +1,6 @@
 # Plan Data Round Trips
 
-These examples use the [Planning Data Load API](https://docs.visier.com/developer/apis/planning/planning-data-load/planning-data-load-api.htm) to download plan data from a source plan, map it to a target plan, validate it, and upload it only when you supply `--apply`. They use the shared `.env` file and the download settings described in the [Download Plan Data README](../download-plan-data/README.md).
+These examples use the [Planning Data Load API](https://docs.visier.com/developer/apis/planning/planning-data-load/planning-data-load-api.htm) to download plan data from a source plan, map it to a target plan, validate it, and upload it only when you supply `--apply`. They use the shared `.env` file and the plan item selection and download settings described in the [Download Plan Data README](../download-plan-data/README.md).
 
 ## Getting Started
 
@@ -11,6 +11,8 @@ python -m pip install -r planning/plan-data-load/download-upload-round-trip/requ
 ```
 
 The examples use the shared upload settings `METHOD` and `CALCULATION`. Defaults are `SKIP_ERRORS` and `NONE`. Override them for one run with `--method` and `--calculation`. Downloads use `PERIOD_START`, `PERIOD_END`, `CURRENCY`, `SANITIZE_FORMULAS`, and `TARGET_TENANT_ID`, with matching command-line options. Currency and target tenant are also passed to uploads.
+
+Each round trip requires one or more plan item IDs. Set `PLAN_ITEMS` in `.env` or pass `--plan-items` with comma-separated IDs. The selected items must exist in both the source and target plan schemas.
 
 ## Usage
 
@@ -58,7 +60,7 @@ python -m planning.plan-data-load.download-upload-round-trip.round_trip_plan_dat
 The main plan defaults to `PLAN_ID`; pass `--plan-id` to choose another main plan. Provide a `--scenario-id` that exists on every plan; unavailable IDs are reported as failures. You can optionally increment the first numeric value for a selected plan item in each writable plan. Uploads require `--apply`:
 
 ```bash
-python -m planning.plan-data-load.download-upload-round-trip.round_trip_plan_and_subplans --plan-id MAIN_PLAN_UUID --scenario-id SCENARIO_UUID --plan-items ITEM_ID --output-dir out/plan-and-subplans
+python -m planning.plan-data-load.download-upload-round-trip.round_trip_plan_and_subplans --plan-id MAIN_PLAN_UUID --scenario-id SCENARIO_UUID --output-dir out/plan-and-subplans
 ```
 
 The sample uses plan status as a guide; server-side `VALIDATE` is the final check. It reports per-plan failures and continues with the other plans.

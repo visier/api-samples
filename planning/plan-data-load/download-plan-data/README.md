@@ -21,16 +21,23 @@ Set the plan and scenario to use:
 ```env
 PLAN_ID=plan-id
 SCENARIO_ID=scenario-id
-PLAN_ITEMS=plan-item-id-1,plan-item-id-2
 ```
 
 To download plan data, pass `--plan-id` and `--scenario-id` to override the `.env` values. To download data for a main plan and its subplans, pass both IDs. The exact scenario UUID must be available on each plan; plans without it are reported as failures.
 
-`PLAN_ITEMS` is a comma-separated list of plan item IDs. If you omit it, the scripts use all plan items listed in the plan schema. Each script retrieves the plan schema to check the selected items and discover segment levels.
+### Plan item selection
+
+Each download requires one or more plan item IDs. Set `PLAN_ITEMS` in `.env` or pass `--plan-items` on the command line. The API requires one or more `planItem` values; the scripts do not select all items automatically. Item IDs are checked against the plan schema, which also supplies the segment levels.
+
+For example, in the Headcount and Cost Planning (New) model, `PLAN_ITEMS` can look like this:
+
+```env
+PLAN_ITEMS=Headcount_And_Cost_Planning.Headcount,Headcount_And_Cost_Planning.New_Hire_Annual_Employer_Insurance_And_Taxes
+```
 
 ### Download Settings
 
-These optional settings apply to plan data downloads:
+These optional filters apply to plan data downloads:
 
 ```env
 PERIOD_START=
@@ -65,7 +72,7 @@ For uploads, `METHOD` accepts `STRICT_UPLOAD` or `SKIP_ERRORS`. Each write first
 
 ### Download plan data
 
-Run these module commands from the repository root. Download a CSV file:
+Run these module commands from the repository root. The first example uses the plan items set in `.env`:
 
 ```bash
 python -m planning.plan-data-load.download-plan-data.download_plan_data --format csv --output out/plan.csv
@@ -77,7 +84,7 @@ Choose a plan and scenario for one run:
 python -m planning.plan-data-load.download-plan-data.download_plan_data --plan-id PLAN_UUID --scenario-id SCENARIO_UUID --output out/plan.csv
 ```
 
-Download a JSON Lines file:
+Pass the same `--plan-items` option when overriding the `.env` selection. Download a JSON Lines file using `PLAN_ITEMS`:
 
 ```bash
 python -m planning.plan-data-load.download-plan-data.download_plan_data --format jsonlines --output out/plan.jsonl
@@ -106,8 +113,16 @@ python -m planning.plan-data-load.download-plan-data.reset_plan_data_to_zero --p
 Reset the main plan and its subplans:
 
 ```bash
-python -m planning.plan-data-load.download-plan-data.reset_plan_data_to_zero --include-subplans --plan-id MAIN_PLAN_UUID --scenario-id SCENARIO_UUID --plan-items ITEM_ID --apply
+python -m planning.plan-data-load.download-plan-data.reset_plan_data_to_zero --include-subplans --plan-id MAIN_PLAN_UUID --scenario-id SCENARIO_UUID --apply
 ```
+
+To reset every item in each plan schema, use `--all-plan-items` instead of `--plan-items`. This explicitly overrides `PLAN_ITEMS`:
+
+```bash
+python -m planning.plan-data-load.download-plan-data.reset_plan_data_to_zero --plan-id PLAN_UUID --scenario-id SCENARIO_UUID --all-plan-items --apply
+```
+
+The API can reject schema items that are not loadable. The script validates the reset file first and reports remaining values after an applied reset.
 
 With `--apply`, the script downloads each uploaded plan again and compares values by period and segment row. Exit status `0` means the reset completed. If an upload fails, values remain nonzero, or a skipped plan has nonzero values, the script continues processing the other plans, lists the affected plans, and exits nonzero. A nonzero exit does not undo plans that were already reset. Without `--apply`, the script only validates the zero files and does not reset data.
 

@@ -77,16 +77,18 @@ def get_plan_schema(model_api, plan_id):
     return details.var_schema
 
 
-def require_plan_items(schema, explicit=None):
+def require_plan_items(schema, explicit=None, all_items=False):
     requested = explicit or os.getenv("PLAN_ITEMS")
-    items = (
-        [item.strip() for item in requested.split(",") if item.strip()]
-        if requested
-        else [item.id for item in schema.plan_items or [] if item.id]
-    )
+    if all_items:
+        items = [item.id for item in schema.plan_items or [] if item.id]
+    elif requested:
+        items = [item.strip() for item in requested.split(",") if item.strip()]
+    else:
+        raise SystemExit("Specify plan items with --plan-items or PLAN_ITEMS in .env")
+
     available_items = {item.id for item in schema.plan_items or [] if item.id}
     if not items:
-        raise SystemExit("Plan schema returned no editable plan items")
+        raise SystemExit("Plan schema returned no plan items")
     missing = [item for item in items if item not in available_items]
     if missing:
         raise SystemExit("Plan schema does not contain the requested item(s): " + ", ".join(missing))

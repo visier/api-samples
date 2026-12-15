@@ -19,7 +19,7 @@ def main():
     parser.add_argument("--plan-id", help="Plan ID; defaults to PLAN_ID in .env")
     parser.add_argument("--scenario-id", help="Scenario ID; defaults to SCENARIO_ID in .env")
     parser.add_argument("--format", choices=OUTPUT_FORMATS, default="csv")
-    parser.add_argument("--plan-items", help="Comma-separated item IDs; defaults to PLAN_ITEMS")
+    parser.add_argument("--plan-items", help="Comma-separated item IDs; required unless PLAN_ITEMS is set")
     parser.add_argument("--output", help="Output path; defaults to plan-data.<format>")
     add_download_arguments(parser)
     args = parser.parse_args()

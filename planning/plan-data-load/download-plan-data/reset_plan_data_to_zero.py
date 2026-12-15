@@ -181,7 +181,9 @@ def reset_plan(
 
 
 def run_one_plan(model_api, data_api, args, plan_id, scenario_id, download_options):
-    plan_items = require_plan_items(get_plan_schema(model_api, plan_id), args.plan_items)
+    plan_items = require_plan_items(
+        get_plan_schema(model_api, plan_id), args.plan_items, all_items=args.all_plan_items
+    )
     output = Path(args.output)
     before_path = output.with_name(f"{output.stem}-before-reset.csv")
     after_path = output.with_name(f"{output.stem}-after-reset.csv")
@@ -208,7 +210,9 @@ def run_main_plan_and_subplans(model_api, data_api, args, main_plan_id, scenario
             plan = details.plan or listed_plan
             if details.var_schema is None:
                 raise RuntimeError(f"Plan details for {plan_id} returned no schema")
-            plan_items = require_plan_items(details.var_schema, args.plan_items)
+            plan_items = require_plan_items(
+                details.var_schema, args.plan_items, all_items=args.all_plan_items
+            )
             can_upload, reason = upload_policy(plan)
             before_path = output_dir / f"{plan_id}-before-reset.csv"
 
@@ -253,7 +257,12 @@ def main():
     parser.add_argument("--include-subplans", action="store_true", help="Process a main plan and its subplans")
     parser.add_argument("--plan-id", help="Plan ID; defaults to PLAN_ID in .env")
     parser.add_argument("--scenario-id", help="Scenario UUID; defaults to SCENARIO_ID in .env")
-    parser.add_argument("--plan-items", help="Comma-separated item IDs; defaults to PLAN_ITEMS")
+    parser.add_argument("--plan-items", help="Comma-separated item IDs; required unless PLAN_ITEMS is set")
+    parser.add_argument(
+        "--all-plan-items",
+        action="store_true",
+        help="Reset every plan item listed in each plan's schema; overrides PLAN_ITEMS",
+    )
     parser.add_argument("--method", choices=UPLOAD_METHODS, help="Upload method; defaults to METHOD")
     parser.add_argument("--calculation", choices=CALCULATION_METHODS, help="Calculation mode; defaults to CALCULATION")
     parser.add_argument("--output", default="plan-zeroed.csv", help="CSV output when resetting one plan")
@@ -265,6 +274,9 @@ def main():
     parser.add_argument("--apply", action="store_true", help="Upload zeros after validation succeeds")
     add_download_arguments(parser)
     args = parser.parse_args()
+
+    if args.all_plan_items and args.plan_items:
+        parser.error("--all-plan-items cannot be combined with --plan-items")
 
     model_api, data_api = create_apis()
     download_options = resolve_download_options(args)

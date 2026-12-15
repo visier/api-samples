@@ -72,7 +72,7 @@ def main():
     parser.add_argument("--plan-id", help="Main plan ID; defaults to PLAN_ID in .env")
     parser.add_argument("--scenario-id", help="Scenario UUID to use on each plan; defaults to SCENARIO_ID")
     parser.add_argument("--output-dir", default="plan-and-subplans-round-trip")
-    parser.add_argument("--plan-items", help="Comma-separated item IDs; defaults to PLAN_ITEMS")
+    parser.add_argument("--plan-items", help="Comma-separated item IDs; required unless PLAN_ITEMS is set")
     add_download_arguments(parser)
     parser.add_argument("--method", choices=UPLOAD_METHODS, help="Upload method; defaults to METHOD in .env")
     parser.add_argument(
