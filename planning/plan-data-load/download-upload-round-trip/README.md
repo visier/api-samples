@@ -56,7 +56,7 @@ python -m planning.plan-data-load.download-upload-round-trip.round_trip_plan_dat
   --increment-by 1 --apply --output out/headcount-patch.csv
 ```
 
-### Transfer data for a main plan and its subplans
+### Transfer Data for a Main Plan and Its Subplans
 
 `round_trip_plan_and_subplans.py` processes a main plan and its subplans, downloads data for each accessible plan, and validates plans whose workflow state allows data updates. It skips plans that are closed, unopened, or otherwise not writable. The main plan defaults to `PLAN_ID`; pass `--plan-id` to choose another main plan. Provide a `--scenario-id` that exists on every plan; unavailable IDs are reported as failures. You can optionally increment the first numeric value for a selected plan item in each writable plan. Uploads require `--apply`:
 
