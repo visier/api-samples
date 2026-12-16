@@ -26,6 +26,7 @@ For a round trip:
 - `SOURCE_PLAN_ID`: Default is `PLAN_ID`.
 - `SOURCE_SCENARIO_ID`: Default is `SCENARIO_ID`.
 - `TARGET_PLAN_ID`: Default is the source plan.
+
 If the target plan differs, set `TARGET_SCENARIO_ID`. You can also pass `--source-plan-id`, `--source-scenario-id`, `--target-plan-id`, or `--target-scenario-id`; command-line values take precedence over `.env`.
 
 Run a round trip using the plan and scenario IDs in `.env`:

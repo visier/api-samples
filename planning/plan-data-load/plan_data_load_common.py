@@ -1,6 +1,5 @@
 """Shared setup and API helpers for the Planning Data Load samples."""
 
-import argparse
 import csv
 import os
 from datetime import date
