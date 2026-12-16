@@ -99,7 +99,7 @@ This example lists the main plan and its subplans, then downloads one CSV for ea
 python -m planning.plan-data-load.download-plan-data.download_plan_and_subplans --plan-id MAIN_PLAN_UUID --scenario-id SCENARIO_UUID --format csv --output-dir out/plan-and-subplans
 ```
 
-### Reset plan data to zero
+### Reset Plan Data to Zero
 
 For a writable plan, reset downloads the selected items, writes `0` into every selected cell, and validates the zero file. It uploads only with `--apply`. For a non-writable plan, it reports current nonzero values and skips creating and validating the zero file; with `--apply`, it exits nonzero if values remain. It does not submit, consolidate, or reopen subplans. If a main plan has an open collaboration, some parent values may stay locked until the subplanner completes the normal subplan workflow.
 
