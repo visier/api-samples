@@ -12,7 +12,7 @@ From the repository root, install Python 3.10 or newer and this sample's depende
 python -m pip install -r planning/plan-data-load/upload-plan-data/requirements.txt
 ```
 
-This sample also uses `plan_data_load_common.py` and `.env.example` from the parent `planning/plan-data-load` folder. Download that folder or clone the repository, and run the commands from the repository root.
+This sample also uses `.env.example` from the parent `planning/plan-data-load` folder. Download that folder or clone the repository, and run the commands from the repository root.
 
 Run the sample from the repository root:
 
