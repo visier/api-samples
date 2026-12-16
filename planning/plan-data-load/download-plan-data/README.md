@@ -27,7 +27,7 @@ SCENARIO_ID=scenario-id
 
 To download plan data, pass `--plan-id` and `--scenario-id` to override the `.env` values. To download data for a main plan and its subplans, pass both IDs. The exact scenario UUID must be available on each plan; plans without it are reported as failures.
 
-### Plan item selection
+### Plan Item Selection
 
 Each download requires one or more plan item IDs. Set `PLAN_ITEMS` in `.env` or pass `--plan-items` on the command line. The API requires one or more `planItem` values; the scripts do not select all items automatically. Item IDs are checked against the plan schema, which also supplies the segment levels.
 
