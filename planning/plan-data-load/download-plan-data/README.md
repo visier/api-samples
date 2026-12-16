@@ -71,7 +71,7 @@ For uploads, `METHOD` accepts `STRICT_UPLOAD` or `SKIP_ERRORS`. Each write first
 
 ## Usage
 
-### Download plan data
+### Download Plan Data
 
 Run these module commands from the repository root. The first example uses the plan items set in `.env`:
 
