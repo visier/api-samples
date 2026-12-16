@@ -18,7 +18,7 @@ Each round trip requires one or more plan item IDs. Set `PLAN_ITEMS` in `.env` o
 
 ## Usage
 
-### Transfer data between two plans
+### Transfer Data Between Two Plans
 
 For a round trip, `SOURCE_PLAN_ID` and `SOURCE_SCENARIO_ID` default to `PLAN_ID` and `SCENARIO_ID`. `TARGET_PLAN_ID` defaults to the source plan. If the target plan differs, set `TARGET_SCENARIO_ID` as well. You can also pass `--source-plan-id`, `--source-scenario-id`, `--target-plan-id`, or `--target-scenario-id`; command-line values take precedence over `.env`.
 
