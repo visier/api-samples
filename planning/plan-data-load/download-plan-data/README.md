@@ -129,6 +129,6 @@ With `--apply`, the script downloads each uploaded plan again and compares value
 
 `CALCULATION` controls how uploaded values affect parent and child rows. `NONE` does not roll up or distribute values. `ROLLUP` propagates values to parents and ancestors. `DISTRIBUTE` propagates parent values to children. Check the plan structure before choosing a propagation mode.
 
-### Transfer plan data between plans
+### Transfer Plan Data Between Plans
 
 For round trips between a source and target plan, see the [Plan Data Round Trip examples](../download-upload-round-trip/README.md).
