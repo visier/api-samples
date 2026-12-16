@@ -12,6 +12,8 @@ From the repository root, install Python 3.10 or newer and this sample's depende
 python -m pip install -r planning/plan-data-load/download-plan-data/requirements.txt
 ```
 
+This sample also uses `plan_data_load_common.py` and `.env.example` from the parent `planning/plan-data-load` folder. Download that folder or clone the repository, and run the commands from the repository root.
+
 ### Configuration
 
 Copy [the example `.env` file](../.env.example) to `../.env` and fill in `VISIER_APIKEY`, the other authentication details, and plan IDs. The samples use the Visier Platform Python SDK. The user must own the plan or have co-owner access. For more information about access requirements, see [Plan Data Load API](https://docs.visier.com/visier-people/Default.htm#cshid=1053).
@@ -99,7 +101,7 @@ python -m planning.plan-data-load.download-plan-data.download_plan_and_subplans 
 
 ### Reset plan data to zero
 
-Reset downloads the selected plan items and writes `0` into every selected item cell in every downloaded row. It validates the zero file and uploads only with `--apply`. When including subplans, the script processes plans whose workflow state allows data updates and reports plans it skips. It does not submit, consolidate, or reopen subplans. If a main plan has an open collaboration, some parent values may stay locked until the subplanner completes the normal subplan workflow.
+For a writable plan, reset downloads the selected items, writes `0` into every selected cell, and validates the zero file. It uploads only with `--apply`. For a non-writable plan, it reports current nonzero values and skips creating and validating the zero file; with `--apply`, it exits nonzero if values remain. It does not submit, consolidate, or reopen subplans. If a main plan has an open collaboration, some parent values may stay locked until the subplanner completes the normal subplan workflow.
 
 To reset one plan, pass `--plan-id` and `--scenario-id`. To include a main plan and its subplans, add `--include-subplans`; `--plan-id` selects the main plan, and the exact `--scenario-id` must be available on every plan.
 

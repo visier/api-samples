@@ -1,6 +1,7 @@
 """Shared setup and API helpers for the Planning Data Load samples."""
 
 import argparse
+import csv
 import os
 from datetime import date
 from pathlib import Path
@@ -15,6 +16,13 @@ OUTPUT_FORMATS = {
     "jsonlines": ("jsonl", "application/jsonlines, application/json"),
 }
 EDITABLE_SUBPLAN_STATUSES = {"IN_PROGRESS", "SENT_BACK"}
+
+
+def read_csv(path):
+    """Read CSV headers and rows without changing their values."""
+    with Path(path).open("r", newline="", encoding="utf-8-sig") as source:
+        reader = csv.DictReader(source)
+        return reader.fieldnames or [], list(reader)
 
 
 def create_apis():

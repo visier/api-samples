@@ -2,7 +2,7 @@ import argparse
 import json
 import os
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, List, Tuple
 
 import pandas as pd
 from dotenv import load_dotenv
@@ -47,9 +47,11 @@ plan_data_load_api = PlanDataLoadApi(api_client)
 data_load_api = DataModelApi(api_client)
 
 
-def load_data_into_visier(filename, method, counter, plan_id, scenario_id, calculation=CALCULATION) -> List[int]:
+def load_data_into_visier(
+    filename, method, counter, plan_id, scenario_id, calculation=CALCULATION
+) -> Tuple[List[int], List]:
     """
-    Load a mapped CSV and return the distinct row numbers rejected as missing rows.
+    Load a mapped CSV and return missing row numbers and all API row errors.
     """
     print(f"Loading file: {filename} into Visier using calculation={calculation} and method={method}...")
     with open(filename, 'rb') as source:
@@ -77,10 +79,12 @@ def load_data_into_visier(filename, method, counter, plan_id, scenario_id, calcu
     print(f"Updated cell count: {dto.updated_cells_count}")
     with open(f"DataLoadLog_{counter}_{plan_id}_{scenario_id}_{method}.json", "w") as file:
         json.dump(dto.to_dict(), file, separators=(',', ':'))
-    return missing_row_indices
+    return missing_row_indices, load_errors
 
 
-def send_added_rows_to_visier(filename, plan_id, method=METHOD) -> List[PlanSegmentLevelMemberDTO]:
+def send_added_rows_to_visier(
+    filename, plan_id, method=METHOD
+) -> Tuple[List[PlanSegmentLevelMemberDTO], List]:
     """
     Uses the Planning Data Load API to add rows to the specified plan.
     """
@@ -93,8 +97,7 @@ def send_added_rows_to_visier(filename, plan_id, method=METHOD) -> List[PlanSegm
         file=data
     )
     print(f"Added & removed rows. Added rows: {response.added_rows_count} Removed rows: {response.removed_rows_count}")
-    print(f"Errors encountered: {response.errors}")
-    return response.custom_members
+    return response.custom_members or [], response.errors or []
 
 
 def add_missing_rows_to_plan(
@@ -103,7 +106,7 @@ def add_missing_rows_to_plan(
     file_name: str,
     plan_id,
     method=METHOD,
-) -> List[PlanSegmentLevelMemberDTO]:
+) -> Tuple[List[PlanSegmentLevelMemberDTO], List]:
     """
     Generates a CSV and then uses the Planning Data Load API to add or remove rows.
     Assumes that a mapped file for data loading has already been created.
@@ -112,7 +115,7 @@ def add_missing_rows_to_plan(
     :param schema: The schema of the plan.
     :param file_name: The name of the CSV file to generate.
     :param plan_id: The ID of the plan to update.
-    :returns: A list of custom members in the plan that you can use to correct the existing mapped file.
+    :returns: Custom members accepted by the API and any row-level errors.
     """
     print("Generating the csv for adding missing rows to plan...")
     data_to_upload = pd.read_csv(MAPPED_DATA_LOAD_FILENAME).to_dict('index')
@@ -360,25 +363,38 @@ def main():
 
     source_data = get_source_data()
     schema = generate_data_upload_csv(MAPPED_DATA_LOAD_FILENAME, source_data, plan_id)
-    missing_row_indices = load_data_into_visier(
+    missing_row_indices, _ = load_data_into_visier(
         MAPPED_DATA_LOAD_FILENAME, "VALIDATE", 1,
         plan_id, scenario_id, calculation,
     )
+    row_add_errors = []
 
     # If rows are missing, add them to the plan before uploading their values.
     if missing_row_indices:
-        custom_members_in_plan = add_missing_rows_to_plan(
+        custom_members_in_plan, row_add_errors = add_missing_rows_to_plan(
             missing_row_indices, schema, MAPPED_ADD_REMOVE_FILENAME, plan_id, method
         )
         if custom_members_in_plan:
             update_data_load_file_with_custom_member_id(custom_members_in_plan, schema)
+        if row_add_errors:
+            print(f"Row addition errors: {row_add_errors}")
 
     # Load the data after rows have been added to the plan and the CSV file has been updated with the IDs of
     # the newly added rows.
-    load_data_into_visier(
+    _, upload_errors = load_data_into_visier(
         MAPPED_DATA_LOAD_FILENAME, method, 2,
         plan_id, scenario_id, calculation,
     )
+    if upload_errors:
+        stage = "Final validation errors" if method == "VALIDATE" else "Data upload errors"
+        print(f"{stage}: {upload_errors}")
+
+    if row_add_errors or upload_errors:
+        if method == "VALIDATE":
+            print("Validation found row errors; no plan values were uploaded.")
+        elif method == "SKIP_ERRORS":
+            print("Upload Plan Data may be partially complete; valid rows may have been processed.")
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

@@ -13,8 +13,8 @@ from ..plan_data_load_common import (
     create_apis,
     download_to_file,
     find_scenario,
-    get_plan_schema,
     list_main_plan_and_subplans,
+    read_csv,
     require_plan_items,
     response_summary,
     resolve_download_options,
@@ -23,26 +23,14 @@ from ..plan_data_load_common import (
 )
 
 
-def read_csv(path):
-    with Path(path).open("r", newline="", encoding="utf-8-sig") as source:
-        reader = csv.DictReader(source)
-        return reader.fieldnames or [], list(reader)
-
-
-def normalized_columns(fieldnames):
-    return {name.lstrip("'"): name for name in fieldnames}
-
-
-def plan_item_columns(fieldnames, plan_item_ids):
-    columns = normalized_columns(fieldnames)
-    missing = [item_id for item_id in plan_item_ids if item_id not in columns]
+def require_plan_item_columns(fieldnames, plan_item_ids):
+    missing = [item_id for item_id in plan_item_ids if item_id not in fieldnames]
     if missing:
         raise ValueError("Downloaded CSV is missing plan item columns: " + ", ".join(missing))
-    return {item_id: columns[item_id] for item_id in plan_item_ids}
 
 
 def is_nonzero_value(value):
-    value = (value or "").lstrip("'").strip().replace(",", "")
+    value = (value or "").strip().replace(",", "")
     if not value:
         return False
     try:
@@ -53,7 +41,7 @@ def is_nonzero_value(value):
 
 def write_zero_csv(download_path, output_path, plan_item_ids):
     fieldnames, rows = read_csv(download_path)
-    item_columns = plan_item_columns(fieldnames, plan_item_ids)
+    require_plan_item_columns(fieldnames, plan_item_ids)
 
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -61,34 +49,34 @@ def write_zero_csv(download_path, output_path, plan_item_ids):
         writer = csv.DictWriter(target, fieldnames=fieldnames)
         writer.writeheader()
         for row in rows:
-            for column in item_columns.values():
-                row[column] = "0"
+            for item_id in plan_item_ids:
+                row[item_id] = "0"
             writer.writerow(row)
     return output_path, len(rows)
 
 
 def count_nonzero_values(csv_path, plan_item_ids):
     fieldnames, rows = read_csv(csv_path)
-    item_columns = plan_item_columns(fieldnames, plan_item_ids)
+    require_plan_item_columns(fieldnames, plan_item_ids)
 
     counts = {}
-    for item_id, column in item_columns.items():
-        counts[item_id] = sum(is_nonzero_value(row.get(column)) for row in rows)
+    for item_id in plan_item_ids:
+        counts[item_id] = sum(is_nonzero_value(row.get(item_id)) for row in rows)
     return counts
 
 
-def row_key(row, columns, key_names):
-    return tuple((row.get(columns[name]) or "").lstrip("'") for name in key_names)
+def row_key(row, key_names):
+    return tuple(row.get(name) or "" for name in key_names)
 
 
-def index_rows(rows, columns, key_names):
-    missing = [name for name in key_names if name not in columns]
+def index_rows(rows, fieldnames, key_names):
+    missing = [name for name in key_names if name not in fieldnames]
     if missing:
         raise ValueError("Cannot compare reset; row key columns are missing: " + ", ".join(missing))
 
     indexed = {}
     for row in rows:
-        key = row_key(row, columns, key_names)
+        key = row_key(row, key_names)
         if key in indexed:
             raise ValueError("Cannot compare reset; duplicate period/segment row key")
         indexed[key] = row
@@ -99,18 +87,15 @@ def compare_reset_values(before_path, after_path, plan_item_ids):
     """Compare selected values on matching period and segment rows."""
     before_fields, before_rows = read_csv(before_path)
     after_fields, after_rows = read_csv(after_path)
-    before_columns = normalized_columns(before_fields)
-    after_columns = normalized_columns(after_fields)
-    before_item_columns = plan_item_columns(before_fields, plan_item_ids)
-    after_item_columns = plan_item_columns(after_fields, plan_item_ids)
+    require_plan_item_columns(before_fields, plan_item_ids)
+    require_plan_item_columns(after_fields, plan_item_ids)
 
     key_names = [
-        name.lstrip("'") for name in before_fields
-        if name.lstrip("'") not in plan_item_ids
-        and not name.lstrip("'").endswith(" (Display Name)")
+        name for name in before_fields
+        if name not in plan_item_ids and not name.endswith(" (Display Name)")
     ]
-    before_by_key = index_rows(before_rows, before_columns, key_names)
-    after_by_key = index_rows(after_rows, after_columns, key_names)
+    before_by_key = index_rows(before_rows, before_fields, key_names)
+    after_by_key = index_rows(after_rows, after_fields, key_names)
     if before_by_key.keys() != after_by_key.keys():
         raise ValueError("Cannot compare reset; before and after row keys differ")
 
@@ -118,8 +103,8 @@ def compare_reset_values(before_path, after_path, plan_item_ids):
     for item_id in plan_item_ids:
         stats = {"before_nonzero": 0, "became_zero": 0, "still_nonzero": 0, "became_nonzero": 0}
         for key, before_row in before_by_key.items():
-            before_nonzero = is_nonzero_value(before_row.get(before_item_columns[item_id]))
-            after_nonzero = is_nonzero_value(after_by_key[key].get(after_item_columns[item_id]))
+            before_nonzero = is_nonzero_value(before_row.get(item_id))
+            after_nonzero = is_nonzero_value(after_by_key[key].get(item_id))
             if before_nonzero:
                 stats["before_nonzero"] += 1
                 stats["still_nonzero" if after_nonzero else "became_zero"] += 1
@@ -181,12 +166,35 @@ def reset_plan(
 
 
 def run_one_plan(model_api, data_api, args, plan_id, scenario_id, download_options):
+    details = model_api.plan_info_with_schema(plan_id, with_schema=True)
+    if details.var_schema is None:
+        raise RuntimeError(f"Plan details for {plan_id} returned no schema")
+    if details.plan is None:
+        raise RuntimeError(f"Plan details for {plan_id} returned no plan metadata for upload eligibility")
     plan_items = require_plan_items(
-        get_plan_schema(model_api, plan_id), args.plan_items, all_items=args.all_plan_items
+        details.var_schema, args.plan_items, all_items=args.all_plan_items
     )
     output = Path(args.output)
     before_path = output.with_name(f"{output.stem}-before-reset.csv")
     after_path = output.with_name(f"{output.stem}-after-reset.csv")
+
+    can_upload, reason = upload_policy(details.plan)
+    if not can_upload:
+        before_path = download_to_file(
+            data_api, plan_id, scenario_id, plan_items, before_path,
+            "text/csv, application/json", **download_options,
+        )
+        counts = count_nonzero_values(before_path, plan_items)
+        nonzero = {item: count for item, count in counts.items() if count}
+        detail = ", ".join(f"{item}: {count}" for item, count in nonzero.items()) or "none"
+        print(
+            f"Skipped {details.plan.display_name or plan_id} ({plan_id}): {reason}; "
+            f"current nonzero values: {detail}"
+        )
+        if args.apply and nonzero:
+            raise SystemExit(f"{plan_id}: reset incomplete; plan is not writable and selected values remain nonzero")
+        return
+
     status, error = reset_plan(
         data_api, plan_id, scenario_id, plan_items, before_path, output, after_path, args, download_options
     )

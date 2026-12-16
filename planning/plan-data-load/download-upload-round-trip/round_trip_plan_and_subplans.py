@@ -15,6 +15,7 @@ from ..plan_data_load_common import (
     find_scenario,
     get_plan_schema,
     list_main_plan_and_subplans,
+    read_csv,
     require_plan_items,
     response_summary,
     resolve_download_options,
@@ -39,17 +40,10 @@ def scenario_for_plan(plan, requested_scenario_id):
 
 def increment_first_numeric_cell(csv_path, item_id, increment):
     """Increment the first numeric value in one plan-item column."""
-    with Path(csv_path).open("r", newline="", encoding="utf-8-sig") as source:
-        reader = csv.DictReader(source)
-        fieldnames = reader.fieldnames or []
-        column = None
-        for name in fieldnames:
-            if name.lstrip("'") == item_id:
-                column = name
-                break
-        if column is None:
-            raise ValueError(f"CSV has no column for plan item {item_id}")
-        rows = list(reader)
+    fieldnames, rows = read_csv(csv_path)
+    column = next((name for name in fieldnames if name == item_id), None)
+    if column is None:
+        raise ValueError(f"CSV has no column for plan item {item_id}")
 
     for row_number, row in enumerate(rows, start=1):
         raw_value = (row.get(column) or "").strip()
@@ -82,7 +76,11 @@ def main():
     )
     parser.add_argument("--increment-item", help="Plan item to increment in each writable plan")
     parser.add_argument("--increment-by", help="Decimal increment used with --increment-item")
-    parser.add_argument("--apply", action="store_true", help="Upload after every writable plan validates")
+    parser.add_argument(
+        "--apply",
+        action="store_true",
+        help="Upload each writable plan whose file passes its validation",
+    )
     args = parser.parse_args()
 
     if bool(args.increment_item) != bool(args.increment_by):

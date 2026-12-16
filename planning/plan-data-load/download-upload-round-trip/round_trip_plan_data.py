@@ -15,21 +15,11 @@ from ..plan_data_load_common import (
     download_to_file,
     get_plan_schema,
     require_plan_items,
+    read_csv,
     response_summary,
     resolve_download_options,
     validate_and_upload,
 )
-
-
-def read_csv(path):
-    with Path(path).open("r", newline="", encoding="utf-8-sig") as source:
-        reader = csv.DictReader(source)
-        return reader.fieldnames or [], list(reader)
-
-
-def normalize_csv_label(value):
-    """Downloaded CSV labels and member IDs can start with a literal apostrophe."""
-    return str(value or "").lstrip("'")
 
 
 def map_csv_to_schema(source_path, destination, source_schema, target_schema, plan_item_ids, explicit_mappings):
@@ -42,7 +32,7 @@ def map_csv_to_schema(source_path, destination, source_schema, target_schema, pl
     the script never guesses which target row should receive source values.
     """
     source_fields, source_rows = read_csv(source_path)
-    source_columns = {normalize_csv_label(name): name for name in source_fields}
+    source_columns = set(source_fields)
 
     # 1. Check that every source segment can be represented by the target schema.
     source_level_list = source_schema.plan_segment_levels or []
@@ -96,7 +86,7 @@ def map_csv_to_schema(source_path, destination, source_schema, target_schema, pl
             target_by_id = {member.id for member in target_members.get(level_id, [])}
             target_by_name = {}
             for member in target_members.get(level_id, []):
-                target_by_name.setdefault(normalize_csv_label(member.display_name), []).append(member)
+                target_by_name.setdefault(member.display_name, []).append(member)
             member_lookups_by_level[level_id] = (source_by_id, target_by_id, target_by_name)
             continue
 
@@ -105,7 +95,7 @@ def map_csv_to_schema(source_path, destination, source_schema, target_schema, pl
             display_name = explicit_by_level[level_id]
             matches = [
                 member for member in target_members.get(level_id, [])
-                if normalize_csv_label(member.display_name) == display_name
+                if member.display_name == display_name
             ]
             if len(matches) != 1:
                 raise ValueError(
@@ -148,14 +138,14 @@ def map_csv_to_schema(source_path, destination, source_schema, target_schema, pl
         writer = csv.DictWriter(output, fieldnames=target_fields)
         writer.writeheader()
         for source_row in source_rows:
-            row = {"periodId": source_row[source_columns["periodId"]]}
+            row = {"periodId": source_row["periodId"]}
             for level_id, (source_by_id, target_by_id, target_by_name) in member_lookups_by_level.items():
-                member_id = normalize_csv_label(source_row[source_columns[level_id]])
+                member_id = source_row[level_id]
                 if member_id and member_id not in target_by_id:
                     source_member = source_by_id.get(member_id)
                     if source_member is None:
                         raise ValueError(f"Source row has unknown member {member_id!r} for {level_id}")
-                    member_name = normalize_csv_label(source_member.display_name)
+                    member_name = source_member.display_name
                     matches = target_by_name.get(member_name, [])
                     if len(matches) != 1:
                         raise ValueError(
@@ -165,7 +155,7 @@ def map_csv_to_schema(source_path, destination, source_schema, target_schema, pl
                     member_id = matches[0].id
                 row[level_id] = member_id
             row.update(constant_members)
-            row.update({item_id: source_row[source_columns[item_id]] for item_id in plan_item_ids})
+            row.update({item_id: source_row[item_id] for item_id in plan_item_ids})
             writer.writerow(row)
     return destination
 
@@ -174,18 +164,18 @@ def write_single_cell_patch(source_path, target_path, destination, item_id, incr
     """Write one target row with its current value plus the requested increment."""
     source_fields, source_rows = read_csv(source_path)
     target_fields, target_rows = read_csv(target_path)
-    source_columns = {normalize_csv_label(name): name for name in source_fields}
-    target_columns = {normalize_csv_label(name): name for name in target_fields}
+    source_columns = set(source_fields)
+    target_columns = set(target_fields)
     if item_id not in source_columns or item_id not in target_columns:
         raise SystemExit(f"Plan item {item_id!r} is not present in both plan exports")
 
     display_suffix = " (Display Name)"
     key_names = [
-        normalize_csv_label(name)
+        name
         for name in target_fields
-        if normalize_csv_label(name) != "periodId"
-        and normalize_csv_label(name) not in item_ids
-        and not normalize_csv_label(name).endswith(display_suffix)
+        if name != "periodId"
+        and name not in item_ids
+        and not name.endswith(display_suffix)
     ]
     key_names.insert(0, "periodId")
 
@@ -193,25 +183,23 @@ def write_single_cell_patch(source_path, target_path, destination, item_id, incr
     if missing_keys:
         raise SystemExit("Source export is missing row key columns: " + ", ".join(missing_keys))
 
-    def row_key(row, columns):
-        return tuple(normalize_csv_label(row[columns[name]]) for name in key_names)
+    def row_key(row):
+        return tuple(row[name] for name in key_names)
 
     target_rows_by_key = {}
     for row in target_rows:
-        key = row_key(row, target_columns)
+        key = row_key(row)
         if key in target_rows_by_key:
             raise SystemExit("Target export has duplicate period/segment keys; patch is ambiguous")
         target_rows_by_key[key] = row
 
     selected = None
     for row_number, source_row in enumerate(source_rows, start=1):
-        key = row_key(source_row, source_columns)
+        key = row_key(source_row)
         target_row = target_rows_by_key.get(key)
         if target_row is None:
             continue
-        target_value = normalize_csv_label(
-            target_row[target_columns[item_id]]
-        ).strip().replace(",", "")
+        target_value = (target_row[item_id] or "").strip().replace(",", "")
         if not target_value:
             continue
         try:
@@ -228,13 +216,9 @@ def write_single_cell_patch(source_path, target_path, destination, item_id, incr
         )
 
     row_number, target_row, updated_value = selected
-    patch_fields = [target_columns[name] for name in key_names]
-    patch_fields.append(target_columns[item_id])
-    row = {
-        target_columns[name]: target_row[target_columns[name]]
-        for name in key_names
-    }
-    row[target_columns[item_id]] = format(updated_value, "f")
+    patch_fields = [*key_names, item_id]
+    row = {name: target_row[name] for name in key_names}
+    row[item_id] = format(updated_value, "f")
 
     destination = Path(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)
