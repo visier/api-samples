@@ -14,6 +14,7 @@ from ..plan_data_load_common import (
     download_to_file,
     find_scenario,
     list_main_plan_and_subplans,
+    print_plan_data_load_errors,
     read_csv,
     require_plan_items,
     response_summary,
@@ -135,9 +136,12 @@ def reset_plan(
         target_tenant_id=download_options.get("target_tenant_id"),
     )
     print(f"{plan_id}: {response_summary(response)}")
+    print_plan_data_load_errors(f"{plan_id} plan data load", response.errors)
     if not valid:
         return "validation failed", "validation reported errors"
     if not args.apply:
+        if response.errors:
+            return "validation failed", "validation reported row errors"
         print(f"{plan_id}: validated zero file for {row_count} rows; pass --apply to upload")
         return "validated", None
 
@@ -161,8 +165,27 @@ def reset_plan(
     if not complete:
         return "incomplete", "selected values remain nonzero after upload"
     if response.errors:
-        return "uploaded with errors", str(response.errors)
+        return "uploaded with errors", "one or more rows were rejected during upload"
     return "uploaded and verified", None
+
+
+def download_and_report_non_writable_plan(
+    data_api, plan, scenario_id, plan_items, destination, reason, download_options
+):
+    """Download current values for a locked plan and report nonzero item rows."""
+    plan_id = plan.uuid
+    path = download_to_file(
+        data_api, plan_id, scenario_id, plan_items, destination,
+        "text/csv, application/json", **download_options,
+    )
+    counts = count_nonzero_values(path, plan_items)
+    nonzero = {item: count for item, count in counts.items() if count}
+    detail = ", ".join(f"{item}: {count}" for item, count in nonzero.items()) or "none"
+    print(
+        f"Skipped {plan.display_name or plan_id} ({plan_id}): {reason}; "
+        f"current nonzero values: {detail}"
+    )
+    return nonzero, detail
 
 
 def run_one_plan(model_api, data_api, args, plan_id, scenario_id, download_options):
@@ -180,16 +203,8 @@ def run_one_plan(model_api, data_api, args, plan_id, scenario_id, download_optio
 
     can_upload, reason = upload_policy(details.plan)
     if not can_upload:
-        before_path = download_to_file(
-            data_api, plan_id, scenario_id, plan_items, before_path,
-            "text/csv, application/json", **download_options,
-        )
-        counts = count_nonzero_values(before_path, plan_items)
-        nonzero = {item: count for item, count in counts.items() if count}
-        detail = ", ".join(f"{item}: {count}" for item, count in nonzero.items()) or "none"
-        print(
-            f"Skipped {details.plan.display_name or plan_id} ({plan_id}): {reason}; "
-            f"current nonzero values: {detail}"
+        nonzero, _ = download_and_report_non_writable_plan(
+            data_api, details.plan, scenario_id, plan_items, before_path, reason, download_options
         )
         if args.apply and nonzero:
             raise SystemExit(f"{plan_id}: reset incomplete; plan is not writable and selected values remain nonzero")
@@ -225,14 +240,9 @@ def run_main_plan_and_subplans(model_api, data_api, args, main_plan_id, scenario
             before_path = output_dir / f"{plan_id}-before-reset.csv"
 
             if not can_upload:
-                before_path = download_to_file(
-                    data_api, plan_id, scenario_uuid, plan_items, before_path,
-                    "text/csv, application/json", **download_options,
+                nonzero, detail = download_and_report_non_writable_plan(
+                    data_api, plan, scenario_uuid, plan_items, before_path, reason, download_options
                 )
-                counts = count_nonzero_values(before_path, plan_items)
-                nonzero = {item: count for item, count in counts.items() if count}
-                detail = ", ".join(f"{item}: {count}" for item, count in nonzero.items()) or "none"
-                print(f"Skipped {plan_name} ({plan_id}): {reason}; current nonzero values: {detail}")
                 if args.apply and nonzero:
                     failures.append((plan_id, "reset incomplete", f"skipped ({reason}); nonzero values: {detail}"))
                 processed_plans += 1

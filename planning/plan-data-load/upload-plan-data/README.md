@@ -12,7 +12,7 @@ From the repository root, install Python 3.10 or newer and this sample's depende
 python -m pip install -r planning/plan-data-load/upload-plan-data/requirements.txt
 ```
 
-This sample also uses `.env.example` from the parent `planning/plan-data-load` folder. Download that folder or clone the repository, and run the commands from the repository root.
+This sample also uses `plan_data_load_common.py` and `.env.example` from the parent `planning/plan-data-load` folder. Download that folder or clone the repository, and run the commands from the repository root.
 
 Run the sample from the repository root:
 
@@ -74,7 +74,7 @@ The `CALCULATION` setting controls how uploaded values affect parent and child r
 
 The sample maps source data to the plan schema, validates the mapped file, adds any missing plan rows, and uploads the plan values. It handles missing rows. Update the mapping functions to handle other source-specific errors.
 
-With `METHOD=SKIP_ERRORS`, valid rows can be uploaded even when other rows fail. The sample reports row-add and data-upload errors and exits with a nonzero status if either stage reports errors. Rows already added or uploaded are not rolled back.
+With `METHOD=SKIP_ERRORS`, valid rows can be uploaded even when other rows fail. The sample reports each row error with its row number, error code, and message, then exits with a nonzero status if row addition or the final data upload reports errors. Rows already added or uploaded are not rolled back.
 
 Before using a different source file, update these functions in `main.py`:
 

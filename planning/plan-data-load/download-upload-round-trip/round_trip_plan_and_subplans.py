@@ -15,6 +15,7 @@ from ..plan_data_load_common import (
     find_scenario,
     get_plan_schema,
     list_main_plan_and_subplans,
+    print_plan_data_load_errors,
     read_csv,
     require_plan_items,
     response_summary,
@@ -41,16 +42,15 @@ def scenario_for_plan(plan, requested_scenario_id):
 def increment_first_numeric_cell(csv_path, item_id, increment):
     """Increment the first numeric value in one plan-item column."""
     fieldnames, rows = read_csv(csv_path)
-    column = next((name for name in fieldnames if name == item_id), None)
-    if column is None:
+    if item_id not in fieldnames:
         raise ValueError(f"CSV has no column for plan item {item_id}")
 
     for row_number, row in enumerate(rows, start=1):
-        raw_value = (row.get(column) or "").strip()
+        raw_value = (row.get(item_id) or "").strip()
         if not raw_value:
             continue
         try:
-            row[column] = format(Decimal(raw_value) + increment, "f")
+            row[item_id] = format(Decimal(raw_value) + increment, "f")
         except InvalidOperation:
             continue
         with Path(csv_path).open("w", newline="", encoding="utf-8") as target:
@@ -162,10 +162,13 @@ def main():
             print(f"Validation failed for {plan_id}: {error}")
             continue
         print(f"Validated {path} for {plan_id}: {response_summary(response)}")
+        if response.errors:
+            print_plan_data_load_errors(f"Validation for plan {plan_id}", response.errors)
+            failures.append((plan_id, "validation", f"{len(response.errors)} row error(s)"))
         if valid:
             validated_records.append((plan, selected_scenario_id, path))
-        else:
-            failures.append((plan_id, "validation", str(response)))
+        elif not response.errors:
+            failures.append((plan_id, "validation", "validation rejected the file"))
 
     if args.apply:
         method, calculation = resolve_upload_settings(args.method, args.calculation)
@@ -185,6 +188,9 @@ def main():
                     f"Uploaded {path} to plan {plan_id}, scenario {selected_scenario_id}: "
                     f"{response_summary(response)}"
                 )
+                if response.errors:
+                    print_plan_data_load_errors(f"Upload for plan {plan_id}", response.errors)
+                    failures.append((plan_id, "upload", f"{len(response.errors)} row error(s)"))
             except Exception as error:
                 failures.append((plan_id, "upload", str(error)))
                 print(f"Upload failed for {plan_id}: {error}")

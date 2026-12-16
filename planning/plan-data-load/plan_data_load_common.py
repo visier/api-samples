@@ -209,3 +209,16 @@ def response_summary(response):
         f"potential_updated_cells_count={response.potential_updated_cells_count}, "
         f"errors={len(response.errors or [])}"
     )
+
+
+def print_plan_data_load_errors(stage, errors):
+    """Print API row errors as readable row, code, and message details."""
+    if not errors:
+        return
+
+    print(f"{stage}: {len(errors)} error(s)")
+    for error in errors:
+        row = f"Row {error.row}" if error.row is not None else "Row unknown"
+        rci = f" [{error.rci}]" if error.rci else ""
+        message = error.error_message or "No error details provided"
+        print(f"  {row}:{rci} {message}")

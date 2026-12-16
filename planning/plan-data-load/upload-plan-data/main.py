@@ -17,6 +17,7 @@ from visier_platform_sdk import (
     PlanSegmentLevelMemberDTO,
 )
 
+from ..plan_data_load_common import print_plan_data_load_errors
 from .plan_schema import PlanSegmentMemberWithLevelId
 
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
@@ -376,8 +377,7 @@ def main():
         )
         if custom_members_in_plan:
             update_data_load_file_with_custom_member_id(custom_members_in_plan, schema)
-        if row_add_errors:
-            print(f"Row addition errors: {row_add_errors}")
+        print_plan_data_load_errors("Row addition", row_add_errors)
 
     # Load the data after rows have been added to the plan and the CSV file has been updated with the IDs of
     # the newly added rows.
@@ -385,9 +385,8 @@ def main():
         MAPPED_DATA_LOAD_FILENAME, method, 2,
         plan_id, scenario_id, calculation,
     )
-    if upload_errors:
-        stage = "Final validation errors" if method == "VALIDATE" else "Data upload errors"
-        print(f"{stage}: {upload_errors}")
+    stage = "Final validation" if method == "VALIDATE" else "Data upload"
+    print_plan_data_load_errors(stage, upload_errors)
 
     if row_add_errors or upload_errors:
         if method == "VALIDATE":

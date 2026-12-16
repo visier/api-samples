@@ -125,7 +125,7 @@ python -m planning.plan-data-load.download-plan-data.reset_plan_data_to_zero --p
 
 The API can reject schema items that are not loadable. The script validates the reset file first and reports remaining values after an applied reset.
 
-With `--apply`, the script downloads each uploaded plan again and compares values by period and segment row. Exit status `0` means the reset completed. If an upload fails, values remain nonzero, or a skipped plan has nonzero values, the script continues processing the other plans, lists the affected plans, and exits nonzero. A nonzero exit does not undo plans that were already reset. Without `--apply`, the script only validates the zero files and does not reset data.
+With `--apply`, the script downloads each uploaded plan again and compares values by period and segment row. Exit status `0` means the reset completed without row errors. If validation or upload reports row errors, values remain nonzero, or a skipped plan has nonzero values, the script continues processing the other plans, lists the affected plans, and exits nonzero. With `SKIP_ERRORS`, accepted rows may already have been reset; a nonzero exit does not undo them. Without `--apply`, the script only validates the zero files and does not reset data; validation row errors produce a nonzero exit.
 
 `CALCULATION` controls how uploaded values affect parent and child rows. `NONE` does not roll up or distribute values. `ROLLUP` propagates values to parents and ancestors. `DISTRIBUTE` propagates parent values to children. Check the plan structure before choosing a propagation mode.
 

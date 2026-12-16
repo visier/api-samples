@@ -14,6 +14,7 @@ from ..plan_data_load_common import (
     create_apis,
     download_to_file,
     get_plan_schema,
+    print_plan_data_load_errors,
     require_plan_items,
     read_csv,
     response_summary,
@@ -349,8 +350,11 @@ def main():
         target_tenant_id=download_options.get("target_tenant_id"),
     )
     print(f"Target validation/upload response: {response_summary(response)}")
+    print_plan_data_load_errors("Target plan data load", response.errors)
     if not valid:
         raise SystemExit("Target validation reported errors; no upload was applied")
+    if response.errors:
+        raise SystemExit("Target plan data load reported row errors; the result may be partial")
     print(
         f"{'Uploaded' if args.apply else 'Validated'} {source_path} for "
         f"plan {target_plan_id}, scenario {target_scenario_id}"

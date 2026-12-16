@@ -14,6 +14,8 @@ This sample also uses `plan_data_load_common.py` and `.env.example` from the par
 
 The examples use the shared upload settings `METHOD` and `CALCULATION`. Defaults are `SKIP_ERRORS` and `NONE`. Override them for one run with `--method` and `--calculation`. Downloads use `PERIOD_START`, `PERIOD_END`, `CURRENCY`, and `TARGET_TENANT_ID`, with matching command-line options. Currency and target tenant are also passed to uploads.
 
+With `SKIP_ERRORS`, valid rows can still be uploaded when other rows fail. The samples show each rejected row with its row number, error code, and message, then exit nonzero if validation or upload reports errors. Already uploaded rows are not rolled back.
+
 Each round trip requires one or more plan item IDs. Set `PLAN_ITEMS` in `.env` or pass `--plan-items` with comma-separated IDs. The selected items must exist in both the source and target plan schemas.
 
 ## Usage
@@ -64,4 +66,4 @@ python -m planning.plan-data-load.download-upload-round-trip.round_trip_plan_dat
 python -m planning.plan-data-load.download-upload-round-trip.round_trip_plan_and_subplans --plan-id MAIN_PLAN_UUID --scenario-id SCENARIO_UUID --output-dir out/plan-and-subplans
 ```
 
-The sample checks plan status as a guide and validates all writable plans before starting uploads. With `--apply`, it uploads each writable plan whose own validation passes; a failure on one plan does not block uploads to the others. It reports per-plan failures and continues processing.
+The sample checks plan status as a guide and validates all writable plans before starting uploads. With `--apply`, it uploads each writable plan whose own validation passes; a failure on one plan does not block uploads to the others. It reports row errors by row, code, and message, continues processing other plans, and exits nonzero if validation or upload reports errors. With `SKIP_ERRORS`, accepted rows may already have been uploaded when the script exits nonzero.
