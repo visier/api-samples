@@ -59,7 +59,7 @@ def resolve_download_options(args):
         "period_start": period_start,
         "period_end": period_end,
         "currency": args.currency or os.getenv("CURRENCY") or None,
-        # CSV will only have CSV sanitization and not the additional sanitization typically found in Visier’s CSV files.
+        # disables formula-injection protection, but standard CSV quoting and quote escaping still occur
         "sanitize_formulas": False,
         "target_tenant_id": args.target_tenant_id or os.getenv("TARGET_TENANT_ID") or None,
     }
