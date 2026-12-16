@@ -91,7 +91,7 @@ Pass the same `--plan-items` option when overriding the `.env` selection. Downlo
 python -m planning.plan-data-load.download-plan-data.download_plan_data --format jsonlines --output out/plan.jsonl
 ```
 
-### Download plan data for a main plan and its subplans
+### Download Plan Data for a Main Plan and Its Subplans
 
 This example lists the main plan and its subplans, then downloads one CSV for each accessible plan:
 
