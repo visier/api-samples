@@ -58,9 +58,11 @@ def resolve_download_options(args):
         "period_start": period_start,
         "period_end": period_end,
         "currency": args.currency or os.getenv("CURRENCY") or None,
-        # Setting this field to true is intended to prevent CSV file values from being evaluated as 
-        # formulas in apps such as Excel or Google Sheets. For a script that downloads and reuploads a
-        # CSV file without going through such apps, this field is not important and can be set to false.
+        # Setting this field to true is intended to prevent CSV file values from being evaluated as
+        # formulas in apps such as Excel or Google Sheets, protecting against formula injection. In 
+        # this script, which downloads and reuploads CSV files without going through such apps, this 
+        # type of formula injection will not occur, so this field has been set to false. However, 
+        # please review the use of this flag within your workflow.
         "sanitize_formulas": False,
         "target_tenant_id": args.target_tenant_id or os.getenv("TARGET_TENANT_ID") or None,
     }
