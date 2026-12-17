@@ -1,6 +1,6 @@
 # Plan Data Round Trips
 
-These examples use the [Planning Data Load API](https://docs.visier.com/developer/apis/planning/planning-data-load/planning-data-load-api.htm) to download plan data from a source plan, map it to a target plan, validate it, and upload it only when you supply `--apply`. They use the shared `.env` file and the plan item selection and download settings described in the [Download Plan Data README](../download-plan-data/README.md).
+These examples use the [Plan Data Load API](https://docs.visier.com/visier-people/Default.htm#cshid=1053) to download plan data from a source plan, map it to a target plan, validate it, and upload it only when you supply `--apply`. They use the shared `.env` file and the plan item selection and download settings described in the [Download Plan Data README](../download-plan-data/README.md).
 
 ## Getting Started
 
