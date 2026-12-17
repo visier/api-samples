@@ -58,7 +58,7 @@ python -m planning.plan-data-load.download-plan-data.download_plan_data --period
 
 The options are `--period-start`, `--period-end`, `--currency`, and `--target-tenant-id`. Command-line values take precedence over `.env`. Round trips pass the selected currency and target tenant to both downloads and uploads; period settings apply only to downloads.
 
-### Upload settings
+### Upload Settings
 
 Scripts that upload data use the shared `METHOD` and `CALCULATION` settings:
 
