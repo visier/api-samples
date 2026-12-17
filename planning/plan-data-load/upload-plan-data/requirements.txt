@@ -1,0 +1,3 @@
+pandas==2.3.3
+python-dotenv==1.2.2
+visier-platform-sdk==22222222.99201.3358
