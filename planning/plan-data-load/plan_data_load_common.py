@@ -58,7 +58,9 @@ def resolve_download_options(args):
         "period_start": period_start,
         "period_end": period_end,
         "currency": args.currency or os.getenv("CURRENCY") or None,
-        # disables formula-injection protection, but standard CSV quoting and quote escaping still occur
+        # Setting this field to true is intended to prevent CSV file values from being evaluated as 
+        # formulas in apps such as Excel or Google Sheets. For a script that downloads and reuploads a
+        # CSV file without going through such apps, this field is not important and can be set to false.
         "sanitize_formulas": False,
         "target_tenant_id": args.target_tenant_id or os.getenv("TARGET_TENANT_ID") or None,
     }
